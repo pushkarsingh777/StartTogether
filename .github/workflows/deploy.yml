@@ -1,0 +1,51 @@
+name: Deploy
+
+on:
+  # Run manually from the GitHub Actions tab until hosting secrets are configured.
+  # Once ready for auto-deploy, uncomment the push block below:
+  # push:
+  #   branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-landing:
+    name: Deploy Landing & Auth
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: start-together-landing-page
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: start-together-landing-page/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify build before deploy
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Deploy step (ready for Vercel or AWS)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "Build passed! No deployment token configured yet."
+            echo "Add VERCEL_TOKEN (and VERCEL_ORG_ID / VERCEL_PROJECT_ID) in GitHub -> Settings -> Secrets to enable live deploys."
+            exit 0
+          fi
+          npx vercel --prod --yes --token="$VERCEL_TOKEN"

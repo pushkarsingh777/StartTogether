@@ -20,3 +20,9 @@ venv/
 # OS & editor junk
 .DS_Store
 Thumbs.db
+
+
+.env
+.venv/
+__pycache__/
+*.pyc

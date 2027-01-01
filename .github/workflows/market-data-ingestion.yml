@@ -1,19 +1,25 @@
-
 name: Market Data Ingestion
 
 on:
   schedule:
     # Runs on the 1st of every month at 03:30 UTC
     - cron: "30 3 1 * *"
-
   workflow_dispatch:
+
+concurrency:
+  group: market-data-ingestion
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
   ingest-market-data:
+    name: Ingest World Bank Market Data
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: validator_agent
 
     steps:
       - name: Checkout repository
@@ -22,10 +28,13 @@ jobs:
       - name: Install Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: validator_agent/uv.lock
 
       - name: Install dependencies
         run: uv sync --locked

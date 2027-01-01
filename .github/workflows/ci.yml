@@ -49,6 +49,37 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+  validator:
+    name: Validator Agent (Python)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: validator_agent
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: validator_agent/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Check Python syntax
+        run: uv run python -m compileall -q data_pipeline src
+
+      - name: Verify module imports
+        run: uv run python -c "from data_pipeline.udyam_repository import UdyamRepository; from data_pipeline.market_queries import UdyamMarketQueries; from data_pipeline.world_bank import INDICATORS; print('Validator imports OK')"
+
   secret-check:
     name: Secret & Env Hygiene
     runs-on: ubuntu-latest
